@@ -106,3 +106,65 @@ try{await Updater.download({url});h.remove();const t=$('#ut');if(t)t.textContent
 catch(e){h.remove();$('#modal').innerHTML='';if(String(e&&e.message||e)!=='cancelled')toast('Update failed. Please try again.')}}
 document.addEventListener('click',e=>{if(e.target.closest('[data-upd]'))doCheck(true)})
 setTimeout(()=>doCheck(false),2500)
+/* ---- NUVORA classic theme + Budget, Payments (EMI), AI Assist ---- */
+S.cb=S.cb||{};S.emi=S.emi||[]
+const sv=p=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`
+const I={arrow:sv('<path d="M7 17 17 7M7 7h10v10"/>'),pulse:sv('<path d="M3 12h4l3-9 4 18 3-9h4"/>'),wallet:sv('<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 9h18M16 14h2"/>'),plus:sv('<path d="M12 5v14M5 12h14"/>'),cal:sv('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),chart:sv('<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-4 4"/>'),home:sv('<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/>'),spark:sv('<path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-2-5.8L4 11l6-2.2z"/>'),bell:sv('<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>'),gear:sv('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>')}
+$('#nav').innerHTML=[['home','Home',I.home],['tx','Activity',I.pulse],['bud','Budget',I.chart],['pay','Payments',I.wallet],['ai','AI Assist',I.spark]].map(([k,l,i])=>`<button data-v="${k}">${i}<span>${l}</span></button>`).join('')
+const fmt2=n=>{const v=Number(n)||0,s=Math.abs(v).toFixed(2).split('.');return (v<0?'-':'')+'₹ '+Number(s[0]).toLocaleString('en-IN')+'<span class="dec">.'+s[1]+'</span>'}
+const inLast=t=>{const n=new Date(),l=new Date(n.getFullYear(),n.getMonth()-1,1),d=new Date(t.date);return d.getMonth()===l.getMonth()&&d.getFullYear()===l.getFullYear()}
+const chgT=(a,b,good)=>{if(!(b>0))return '<small class="mut">This month</small>';const c=Math.round((a-b)/b*1000)/10;return `<small class="${(c>=0)===good?'pos':'expense'}">${c>=0?'↑':'↓'} ${Math.abs(c)}% vs last month</small>`}
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')
+const days=s=>Math.ceil((new Date(s+'T00:00')-new Date().setHours(0,0,0,0))/864e5)
+const alerts=()=>{const a=[],m=S.tx.filter(t=>inR(t,'month')),exp=sum(m,'expense')
+if(S.budget){const p=Math.round(exp/S.budget*100);if(p>=100)a.push('Monthly budget exceeded by '+fmt(exp-S.budget)+'.');else if(p>=80)a.push('You have used '+p+'% of your monthly budget.')}
+const cs=Object.fromEntries(byCat(m));Object.entries(S.cb||{}).forEach(([c,b])=>{if(b>0&&cs[c]){const p=Math.round(cs[c]/b*100);if(p>=100)a.push(c+' budget exceeded.');else if(p>=80)a.push(c+' budget is at '+p+'%.')}})
+;(S.emi||[]).forEach(e=>{const d=days(e.next);if(d<0)a.push(e.name+' EMI is overdue.');else if(d<=3)a.push(e.name+' EMI due '+(d===0?'today':'in '+d+' day(s)')+'.')})
+return a}
+views.home=()=>{const m=S.tx.filter(t=>inR(t,'month')),inc=sum(m,'income'),exp=sum(m,'expense'),bal=sum(S.tx,'income')-sum(S.tx,'expense')
+const lm=S.tx.filter(inLast),av=S.budget?S.budget-exp:bal,al=alerts()
+const emi=[...(S.emi||[])].sort((a,b)=>a.next.localeCompare(b.next)).slice(0,2)
+return `<div class="top"><img src="/logo.png" class="lg"><div><div class="brand">NUVORA</div><small class="tag">MONEY MANAGEMENT</small></div><div class="tb"><button class="ib" data-v="set">${I.gear}</button><button class="ib" data-bell="1">${I.bell}${al.length?'<i></i>':''}</button></div></div>
+<div class="gr"><div><div class="lbl">Your financial overview</div><h1>${greet()}</h1><small>Here's what's happening with your money.</small></div><label class="av">${S.photo?`<img src="${S.photo}">`:esc((S.name||'N')[0].toUpperCase())}<input type="file" accept="image/*" id="ph" hidden></label></div>
+<div class="hero"><div class="hd"><span class="lbl">Total balance</span><b>● OVERVIEW</b></div><div class="big">${fmt2(bal)}</div><div class="ft"><div><span class="lbl">Monthly income</span><b>${fmt(inc)}</b></div><div><span class="lbl">Monthly expenses</span><b>${fmt(exp)}</b></div><button class="go" data-go="an">${I.arrow}</button></div></div>
+<div class="tri"><div class="card"><div class="ci">${I.arrow}</div><b class="income">${fmt(inc)}</b><span class="lbl">Income</span>${chgT(inc,sum(lm,'income'),true)}</div>
+<div class="card"><div class="ci r">${I.pulse}</div><b class="expense">${fmt(exp)}</b><span class="lbl">Expenses</span>${chgT(exp,sum(lm,'expense'),false)}</div>
+<div class="card"><div class="ci p">${I.wallet}</div><b>${fmt(av)}</b><span class="lbl">Available</span><small class="pos">${S.budget?'Remaining budget':'Total balance'}</small></div></div>
+<div class="sec"><div class="lbl">Your money</div><h2>Quick Actions</h2></div>
+<div class="qa"><button data-qa="expense"><div class="ci">${I.plus}</div>Add Expense</button><button data-qa="income"><div class="ci">${I.wallet}</div>Add Income</button><button data-go="pay"><div class="ci">${I.cal}</div>Manage EMI</button><button data-go="bud"><div class="ci">${I.chart}</div>My Budget</button></div>
+${al.length?`<div class="sec"><div class="lbl">Alerts</div></div>${al.map(t=>`<div class="tip">${esc(t)}</div>`).join('')}`:''}
+${emi.length?`<div class="sec"><div class="lbl">Upcoming EMI</div></div>${emi.map(e=>`<div class="row" data-go="pay"><div class="ic">${I.cal}</div><div class="mid"><b>${esc(e.name)}</b><small>Due ${e.next}</small></div><b>${fmt(e.amt)}</b></div>`).join('')}`:''}
+<div class="sec"><div class="lbl">Your activity</div><h2>Recent Transactions</h2></div>${S.tx.length?[...S.tx].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5).map(row).join(''):'<div class="empty">No transactions yet. Tap Add Expense or Add Income.</div>'}`}
+views.bud=()=>{const m=S.tx.filter(t=>inR(t,'month')),exp=sum(m,'expense'),cs=Object.fromEntries(byCat(m)),le=sum(S.tx.filter(inLast),'expense'),pct=S.budget?Math.round(exp/S.budget*100):0,cl=pct>=100?'over':pct>=80?'warn':''
+const names=[...DE,...(S.cats.expense||[])]
+return `<h2>Budget</h2><div class="card"><div class="lbl">Monthly budget</div><b style="font-size:28px;margin:8px 0">${S.budget?fmt(S.budget):'Not set'}</b>${S.budget?`<div class="prog"><i class="${cl}" style="width:${Math.min(100,pct)}%"></i></div><small>${fmt(exp)} spent · ${fmt(Math.max(0,S.budget-exp))} left · ${pct}%</small>`:''}<small style="display:block;margin-top:6px">Last month spending: ${fmt(le)}</small><button class="ghost" style="width:100%;margin-top:12px" data-sb="1">${S.budget?'Change':'Set'} monthly budget</button></div>
+<h3>Category budgets</h3>${names.map(c=>{const b=S.cb[c]||0,s=cs[c]||0,p=b?Math.round(s/b*100):0,k=p>=100?'over':p>=80?'warn':'';return `<div class="card" style="margin-bottom:8px;padding:14px" data-cb="${esc(c)}"><div style="display:flex;justify-content:space-between"><b style="font-size:17px">${esc(c)}</b><small>${b?fmt(s)+' / '+fmt(b):(s?fmt(s)+' · tap to set':'Tap to set')}</small></div>${b?`<div class="prog"><i class="${k}" style="width:${Math.min(100,p)}%"></i></div><small>${p}% used</small>`:''}</div>`}).join('')}`}
+views.pay=()=>{const l=[...(S.emi||[])].sort((a,b)=>a.next.localeCompare(b.next)),tot=l.reduce((s,e)=>s+e.amt,0)
+return `<h2>EMI Manager</h2><div class="card"><div class="lbl">Total monthly EMI</div><b style="font-size:28px;margin-top:8px">${fmt(tot)}</b></div><button class="ghost" style="width:100%;margin:12px 0" data-ea="1">+ Add EMI</button>
+${l.length?l.map(e=>{const d=days(e.next);return `<div class="card emi"><div style="display:flex;justify-content:space-between"><b style="font-size:18px">${esc(e.name)}</b><b>${fmt(e.amt)}</b></div><small>${esc(e.bank||'')}${e.bank?' · ':''}${e.left} installment(s) left</small><small style="display:block" class="${d<0?'expense':d<=3?'':'mut'}">Next: ${e.next} ${d<0?'(overdue)':d===0?'(today)':'(in '+d+' days)'}</small><div class="acts"><button class="del" data-ed="${e.id}">Delete</button><button class="pri" data-ep="${e.id}">Mark as paid</button></div></div>`}).join(''):'<div class="empty">No EMIs added yet</div>'}`}
+views.ai=()=>{const m=S.tx.filter(t=>inR(t,'month')),inc=sum(m,'income'),exp=sum(m,'expense'),cs=byCat(m),n=new Date(),dm=new Date(n.getFullYear(),n.getMonth()+1,0).getDate(),pr=n.getDate()?Math.round(exp/n.getDate()*dm):0,t=[]
+if(!S.tx.length)t.push('Add a few transactions and I will analyse your spending here.')
+else{if(cs[0])t.push('Your highest spending category is '+cs[0][0]+' at '+fmt(cs[0][1])+' ('+Math.round(cs[0][1]/exp*100)+'% of expenses).')
+t.push('At this pace you will spend about '+fmt(pr)+' this month.')
+if(inc>0)t.push('You have saved '+Math.round((inc-exp)/inc*100)+'% of your income this month.')
+if(inc>0&&exp>inc*0.8)t.push('Expenses are above 80% of income. Try trimming '+(cs[0]?cs[0][0]:'your top category')+' by 10% to save about '+fmt((cs[0]?cs[0][1]:exp)*0.1)+'.')
+const emi=(S.emi||[]).reduce((s,e)=>s+e.amt,0);if(emi)t.push('Your monthly EMIs total '+fmt(emi)+(inc?' ('+Math.round(emi/inc*100)+'% of income).':'.'))}
+return `<h2>AI Assist</h2><h3>Smart insights</h3>${t.map(x=>`<div class="tip">${esc(x)}</div>`).join('')}<div class="card"><small>These insights are calculated from your data on this device. A conversational AI assistant is planned for a later update.</small></div>`}
+function emiM(){$('#modal').innerHTML=`<div class="ov"><div class="sheet"><h2>Add EMI</h2><label>Loan name</label><input id="en" class="in" maxlength="40"><label>Bank or company</label><input id="eb" class="in" maxlength="40"><label>Monthly EMI (₹)</label><input id="ea" class="in" type="number" inputmode="decimal" min="0"><label>Remaining installments</label><input id="el" class="in" type="number" inputmode="numeric" min="1"><label>Next payment date</label><input id="ed" class="in" type="date" value="${ymd(new Date())}"><div class="err" id="ee"></div><div class="acts"><button id="ex">Cancel</button><button class="pri" id="es">Save</button></div></div></div>`
+$('#ex').onclick=()=>$('#modal').innerHTML=''
+$('#es').onclick=()=>{const n=$('#en').value.trim(),a=parseFloat($('#ea').value),l=parseInt($('#el').value,10),d=$('#ed').value;let e=''
+if(!n)e='Enter the loan name.';else if(!(a>0))e='Enter a valid EMI amount.';else if(!(l>=1))e='Enter remaining installments.';else if(!d)e='Select the next payment date.'
+if(e){$('#ee').textContent=e;return}
+S.emi.push({id:Date.now().toString(36),name:n,bank:$('#eb').value.trim(),amt:a,left:l,next:d});save();$('#modal').innerHTML='';render();toast('EMI added')}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-bell],[data-cb],[data-sb],[data-ea],[data-ep],[data-ed]');if(!b)return;const d=b.dataset
+if(d.go){V=d.go;render();window.scrollTo(0,0)}
+else if(d.bell){const a=alerts();$('#modal').innerHTML=`<div class="ov"><div class="sheet"><h2>Notifications</h2>${a.length?a.map(t=>`<div class="tip">${esc(t)}</div>`).join(''):'<div class="empty">No new notifications</div>'}<div class="acts"><button class="pri" id="nx">Close</button></div></div></div>`;$('#nx').onclick=()=>$('#modal').innerHTML=''}
+else if(d.sb){const v=prompt('Monthly budget (₹)',S.budget||'');if(v===null)return;const n=parseFloat(v);if(!(n>=0)){toast('Enter a valid amount');return}S.budget=n;save();render();toast('Budget saved')}
+else if(d.cb!==undefined){const c=d.cb,v=prompt('Monthly budget for '+c+' (₹). Enter 0 to remove.',S.cb[c]||'');if(v===null)return;const n=parseFloat(v);if(!(n>=0)){toast('Enter a valid amount');return}if(n>0)S.cb[c]=n;else delete S.cb[c];save();render();toast('Saved')}
+else if(d.ea)emiM()
+else if(d.ed){if(confirm('Delete this EMI?')){S.emi=S.emi.filter(x=>x.id!==d.ed);save();render()}}
+else if(d.ep){const x=S.emi.find(y=>y.id===d.ep);if(!x)return
+S.tx.push({id:Date.now().toString(36)+'e',type:'expense',amount:x.amt,cat:'Bills',date:nowL(),note:'EMI: '+x.name})
+x.left-=1;if(x.left<=0){S.emi=S.emi.filter(y=>y.id!==x.id);toast('EMI completed')}else{const nd=new Date(x.next+'T00:00');nd.setMonth(nd.getMonth()+1);x.next=ymd(nd);toast('Marked as paid')}
+save();render()}})
+render()

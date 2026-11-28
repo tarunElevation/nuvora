@@ -1,165 +1,87 @@
+import '@fontsource/sora/400.css';import '@fontsource/sora/700.css';import '@fontsource/sora/800.css'
 import './style.css'
-
-const transactions = [
-  {name:'Amazon Shopping', category:'Shopping', date:'Today, 10:42 AM', amount:-2499, icon:'shopping-bag'},
-  {name:'Monthly Salary', category:'Income', date:'Today, 09:15 AM', amount:45000, icon:'wallet'},
-  {name:'Google Pay', category:'UPI Payment', date:'Yesterday', amount:-850, icon:'arrow-up-right'},
-  {name:'Electricity Bill', category:'Utilities', date:'Yesterday', amount:-1200, icon:'zap'}
-];
-
-const icon = (name) => {
-  const paths = {
-    home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/>',
-    activity:'<path d="M3 12h4l3-9 4 18 3-9h4"/>',
-    chart:'<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-4 4"/>',
-    wallet:'<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 9h18M16 14h2"/>',
-    spark:'<path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-2-5.8L4 11l6-2.2z"/><path d="m19 14 1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/>',
-    arrow:'<path d="M7 17 17 7M7 7h10v10"/>',
-    down:'<path d="m7 10 5 5 5-5"/>',
-    plus:'<path d="M12 5v14M5 12h14"/>',
-    bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
-    card:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
-    calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
-    search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
-    settings:'<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4 1.4-1.1a8 8 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 0 2z"/>'
-  };
-  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${paths[name] || paths.home}</svg>`;
-};
-
-function renderTransactions(){
-  return transactions.map(t=>`
-    <div class="transaction">
-      <div class="transaction-icon">${icon(t.icon)}</div>
-      <div class="transaction-info"><strong>${t.name}</strong><span>${t.category} · ${t.date}</span></div>
-      <strong class="amount ${t.amount>0?'positive':''}">${t.amount>0?'+':'−'}₹${Math.abs(t.amount).toLocaleString('en-IN')}</strong>
-    </div>`).join('');
-}
-
-document.querySelector('#app').innerHTML = `
-<div class="app-shell">
-  <header class="topbar">
-    <div class="brand">
-      <div class="brand-mark">N</div>
-      <div><div class="brand-name">NUVORA</div><div class="brand-caption">MONEY MANAGEMENT</div></div>
-    </div>
-    <button class="icon-button" aria-label="Notifications">${icon('bell')}<i></i></button>
-  </header>
-
-  <main>
-    <section class="welcome">
-      <div><span class="eyebrow">YOUR FINANCIAL OVERVIEW</span><h1>Good evening.</h1><p>Here's what's happening with your money.</p></div>
-      <div class="avatar">T</div>
-    </section>
-
-    <section class="balance-card">
-      <div class="balance-top"><span>TOTAL BALANCE</span><span class="live-dot">● OVERVIEW</span></div>
-      <h2>₹ 84,650<span>.00</span></h2>
-      <div class="balance-bottom">
-        <div><span>MONTHLY INCOME</span><strong>₹45,000</strong></div>
-        <div><span>MONTHLY EXPENSES</span><strong>₹18,350</strong></div>
-        <div class="balance-arrow">${icon('arrow')}</div>
-      </div>
-      <div class="card-decoration"></div>
-    </section>
-
-    <section class="quick-stats">
-      <article class="stat-card"><div class="stat-icon green">${icon('arrow')}</div><span>INCOME</span><strong>₹45,000</strong><small>↑ 12.8% this month</small></article>
-      <article class="stat-card"><div class="stat-icon red">${icon('activity')}</div><span>EXPENSES</span><strong>₹18,350</strong><small>↓ 8.2% this month</small></article>
-      <article class="stat-card"><div class="stat-icon purple">${icon('wallet')}</div><span>AVAILABLE</span><strong>₹26,650</strong><small>Remaining budget</small></article>
-    </section>
-
-    <section class="section">
-      <div class="section-heading"><div><span class="eyebrow">YOUR MONEY</span><h3>Quick Actions</h3></div></div>
-      <div class="quick-actions">
-        <button data-action="expense"><span>${icon('plus')}</span><strong>Add Expense</strong></button>
-        <button data-action="income"><span>${icon('wallet')}</span><strong>Add Income</strong></button>
-        <button data-action="emi"><span>${icon('calendar')}</span><strong>Manage EMI</strong></button>
-        <button data-action="budget"><span>${icon('chart')}</span><strong>My Budget</strong></button>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="section-heading"><div><span class="eyebrow">YOUR ACTIVITY</span><h3>Recent Transactions</h3></div><button class="text-button" data-action="activity">VIEW ALL ${icon('arrow')}</button></div>
-      <div class="transaction-list" id="transactions">${renderTransactions()}</div>
-    </section>
-
-    <section class="section">
-      <div class="section-heading"><div><span class="eyebrow">NEVER MISS A PAYMENT</span><h3>Upcoming Payments</h3></div><button class="text-button" data-action="emi">VIEW ALL ${icon('arrow')}</button></div>
-      <div class="payment-card">
-        <div class="payment-icon">${icon('card')}</div>
-        <div class="payment-info"><strong>Flipkart Pay Later</strong><span>Next payment · 05 December</span></div>
-        <strong>₹2,500</strong>
-      </div>
-      <div class="payment-card">
-        <div class="payment-icon purple">${icon('calendar')}</div>
-        <div class="payment-info"><strong>Personal Loan EMI</strong><span>Next payment · 10 December</span></div>
-        <strong>₹3,200</strong>
-      </div>
-    </section>
-
-    <section class="ai-card">
-      <div class="ai-symbol">${icon('spark')}</div>
-      <div><span>NUVORA INTELLIGENCE</span><h3>Your money, made smarter.</h3><p>Get insights into your spending and discover smarter ways to save.</p><button data-action="ai">EXPLORE AI ASSISTANT ${icon('arrow')}</button></div>
-    </section>
-
-    <footer>NUVORA <span>·</span> CREATED BY TARUN <span>·</span> V1.0.0</footer>
-  </main>
-
-  <nav class="bottom-nav">
-    <button class="active" data-action="home">${icon('home')}<span>HOME</span></button>
-    <button data-action="activity">${icon('activity')}<span>ACTIVITY</span></button>
-    <button data-action="budget">${icon('chart')}<span>BUDGET</span></button>
-    <button data-action="emi">${icon('wallet')}<span>PAYMENTS</span></button>
-    <button data-action="ai">${icon('spark')}<span>AI ASSIST</span></button>
-  </nav>
-</div>
-
-<div class="modal" id="modal">
-  <div class="modal-box">
-    <button class="modal-close" id="closeModal">×</button>
-    <span class="eyebrow">NUVORA MONEY MANAGER</span>
-    <h2 id="modalTitle">Add Expense</h2>
-    <form id="entryForm">
-      <label>DESCRIPTION<input id="entryName" placeholder="e.g. Grocery shopping" required></label>
-      <label>AMOUNT (INR)<input id="entryAmount" type="number" min="1" placeholder="Enter amount" required></label>
-      <label>DATE<input id="entryDate" type="date" required></label>
-      <button class="submit-button" type="submit">SAVE TRANSACTION</button>
-    </form>
-  </div>
-</div>
-`;
-
-let entryType='expense';
-const modal=document.querySelector('#modal');
-const closeModal=()=>modal.classList.remove('show');
-
-document.querySelectorAll('[data-action]').forEach(btn=>{
-  btn.addEventListener('click',()=>{
-    const action=btn.dataset.action;
-    if(action==='expense'||action==='income'){
-      entryType=action;
-      document.querySelector('#modalTitle').textContent=action==='expense'?'Add Expense':'Add Income';
-      document.querySelector('#entryDate').value=new Date().toISOString().slice(0,10);
-      modal.classList.add('show');
-    }else{
-      const messages={emi:'EMI Manager is coming in the next development phase.',budget:'Budget Planner is coming in the next development phase.',activity:'Transaction history is coming in the next development phase.',ai:'AI Financial Assistant is coming in the next development phase.',home:'You are already on Home.'};
-      alert(messages[action]||'Coming soon.');
-    }
-  });
-});
-
-document.querySelector('#closeModal').addEventListener('click',closeModal);
-modal.addEventListener('click',e=>{if(e.target===modal)closeModal()});
-
-document.querySelector('#entryForm').addEventListener('submit',e=>{
-  e.preventDefault();
-  const name=document.querySelector('#entryName').value.trim();
-  const amount=Number(document.querySelector('#entryAmount').value);
-  const date=document.querySelector('#entryDate').value;
-  if(!name||!Number.isFinite(amount)||amount<=0||!date)return;
-  transactions.unshift({name,category:entryType==='income'?'Income':'Expense',date,amount:entryType==='income'?amount:-amount,icon:entryType==='income'?'wallet':'arrow-up-right'});
-  document.querySelector('#transactions').innerHTML=renderTransactions();
-  e.target.reset();
-  closeModal();
-  alert('Transaction saved in this session.');
-});
+const KEY='nuvora_v1',VER='1.0.0'
+const DE=['Food','Shopping','Transportation','Bills','Entertainment','Healthcare','Education','Travel','Groceries','Other'],DI=['Salary','Business','Freelance','Other']
+let S=load(),V='home',P='month',F='all',Q=''
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.tx)){d.cats=d.cats||{};return d}}catch(e){}return{tx:[],cats:{},budget:0,name:'Tarun',photo:''}}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save data')}}
+const $=s=>document.querySelector(s)
+const fmt=n=>'₹'+Math.round(Number(n)).toLocaleString('en-IN')
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const nowL=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)}
+const sum=(a,t)=>a.filter(x=>x.type===t).reduce((s,x)=>s+x.amount,0)
+const cats=t=>[...(t==='income'?DI:DE),...(S.cats[t]||[])]
+const fd=s=>new Date(s).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})
+const greet=()=>{const h=new Date().getHours();return h<12?'Good morning.':h<17?'Good afternoon.':'Good evening.'}
+function toast(m){const t=$('#toast');t.textContent=m;t.className='show';setTimeout(()=>t.className='',1800)}
+function inR(t,p){const d=new Date(t.date),n=new Date();if(p==='all')return true
+if(p==='day')return d.toDateString()===n.toDateString()
+if(p==='week')return d>=new Date(n.getFullYear(),n.getMonth(),n.getDate()-((n.getDay()+6)%7))
+return d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear()}
+const row=t=>`<div class="row" data-edit="${t.id}"><div class="ic ${t.type}">${esc(t.cat[0])}</div><div class="mid"><b>${esc(t.cat)}</b><small>${fd(t.date)}${t.note?' · '+esc(t.note):''}</small></div><b class="${t.type}">${t.type==='income'?'+':'-'}${fmt(t.amount)}</b></div>`
+function byCat(a){const m={};a.filter(t=>t.type==='expense').forEach(t=>m[t.cat]=(m[t.cat]||0)+t.amount);return Object.entries(m).sort((a,b)=>b[1]-a[1])}
+function home(){const m=S.tx.filter(t=>inR(t,'month')),inc=sum(m,'income'),exp=sum(m,'expense'),bal=sum(S.tx,'income')-sum(S.tx,'expense')
+const pct=S.budget?Math.round(exp/S.budget*100):0,cls=pct>=100?'over':pct>=80?'warn':''
+const tips=[],top=byCat(m)[0]
+if(S.budget&&pct>=100)tips.push('Budget exceeded by '+fmt(exp-S.budget)+'.');else if(S.budget&&pct>=80)tips.push('You have used '+pct+'% of your monthly budget.')
+if(top)tips.push('Top spending category this month: '+esc(top[0])+' ('+fmt(top[1])+').')
+const n=new Date(),lmd=new Date(n.getFullYear(),n.getMonth()-1,1)
+const lm=S.tx.filter(t=>{const d=new Date(t.date);return t.type==='expense'&&d.getMonth()===lmd.getMonth()&&d.getFullYear()===lmd.getFullYear()}).reduce((s,t)=>s+t.amount,0)
+if(lm)tips.push('Spending is '+(exp>lm?fmt(exp-lm)+' higher':fmt(lm-exp)+' lower')+' than last month.')
+if(!S.tx.length)tips.push('Tap + to add your first transaction.')
+return `<div class="top"><img src="/logo.png" class="lg"><div><div class="brand">NUVORA</div><small class="tag">YOUR MONEY. YOUR CONTROL.</small></div></div>
+<div class="gr"><div><small>YOUR FINANCIAL OVERVIEW</small><h1>${greet()}</h1><small>Here's what's happening with your money.</small></div><label class="av">${S.photo?`<img src="${S.photo}">`:esc((S.name||'N')[0].toUpperCase())}<input type="file" accept="image/*" id="ph" hidden></label></div>
+<div class="hero"><small>Total Balance</small><div class="big">${fmt(bal)}</div><small>Available Balance</small> <b>${fmt(bal)}</b></div>
+<div class="grid"><div class="card"><small>Monthly Income</small><b class="income">${fmt(inc)}</b></div><div class="card"><small>Monthly Expenses</small><b class="expense">${fmt(exp)}</b></div>
+<div class="card"><small>Monthly Savings</small><b class="${inc-exp>=0?'pos':'expense'}">${fmt(inc-exp)}</b></div>
+<div class="card"><small>Budget Used</small><b>${S.budget?pct+'%':'Not set'}</b></div></div>
+<h3>Quick Actions</h3><div class="qa"><button data-qa="expense"><b>＋</b>Add Expense</button><button data-qa="income"><b>↙</b>Add Income</button><button data-qa="budget"><b>◔</b>My Budget</button><button data-qa="reports"><b>▥</b>Reports</button></div>
+<h3>Monthly Budget</h3><div class="card">${S.budget?`<div class="prog"><i class="${cls}" style="width:${Math.min(100,pct)}%"></i></div><small>${fmt(exp)} of ${fmt(S.budget)} · ${fmt(Math.max(0,S.budget-exp))} left</small>`:'<small>Tap My Budget to set a monthly budget.</small>'}</div>
+<h3>Insights</h3>${tips.map(t=>`<div class="tip">${t}</div>`).join('')}
+<h3>Recent Transactions</h3>${S.tx.length?[...S.tx].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5).map(row).join(''):'<div class="empty">No transactions yet</div>'}`}
+function txv(){const o=(arr,cur,lab,k)=>arr.map(p=>`<button data-${k}="${p}" class="${cur===p?'on':''}">${lab[p]}</button>`).join('')
+return `<h2>Transactions</h2><input id="q" class="in" placeholder="Search category or note" value="${esc(Q)}"><div class="seg">${o(['day','week','month','all'],P,{day:'Today',week:'Week',month:'Month',all:'All'},'p')}</div><div class="seg">${o(['all','expense','income'],F,{all:'All',expense:'Expenses',income:'Income'},'f')}</div><div id="list"></div>`}
+function list(){const a=S.tx.filter(t=>inR(t,P)&&(F==='all'||t.type===F)&&(!Q||(t.cat+' '+t.note).toLowerCase().includes(Q.toLowerCase()))).sort((x,y)=>y.date.localeCompare(x.date))
+$('#list').innerHTML=a.length?`<div class="grid" style="margin:0 0 12px"><div class="card"><small>Income</small><b class="income">${fmt(sum(a,'income'))}</b></div><div class="card"><small>Expenses</small><b class="expense">${fmt(sum(a,'expense'))}</b></div></div>`+a.map(row).join(''):'<div class="empty">No transactions found</div>'}
+function an(){const m=S.tx.filter(t=>inR(t,'month')),inc=sum(m,'income'),exp=sum(m,'expense'),cs=byCat(m),mx=Math.max(1,inc,exp)
+const w=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);w.push({l:d.toLocaleDateString('en-IN',{weekday:'short'}),v:S.tx.filter(t=>t.type==='expense'&&new Date(t.date).toDateString()===d.toDateString()).reduce((s,t)=>s+t.amount,0)})}
+const wm=Math.max(1,...w.map(x=>x.v))
+return `<h2>Analytics</h2><h3>Last 7 Days Spending</h3><div class="card"><div class="bars">${w.map(x=>`<div class="bc"><small>${x.v?fmt(x.v):''}</small><i style="height:${Math.round(x.v/wm*80)}%"></i><small>${x.l}</small></div>`).join('')}</div></div>
+<h3>Income vs Expense</h3><div class="card"><div class="cat"><div><span>Income</span><b class="income">${fmt(inc)}</b></div><div class="prog"><i style="width:${inc/mx*100}%"></i></div></div><div class="cat"><div><span>Expense</span><b class="expense">${fmt(exp)}</b></div><div class="prog"><i class="over" style="width:${exp/mx*100}%"></i></div></div><small>Savings: ${fmt(inc-exp)}</small></div>
+<h3>Category Breakdown</h3><div class="card">${cs.length?cs.map(([c,v])=>`<div class="cat"><div><span>${esc(c)}</span><span>${fmt(v)} · ${Math.round(v/exp*100)}%</span></div><div class="prog"><i style="width:${v/exp*100}%"></i></div></div>`).join(''):'<div class="empty">No expenses this month</div>'}</div>`}
+function setv(){return `<h2>Settings</h2><label>Your name</label><input id="sn" class="in" value="${esc(S.name)}" maxlength="30"><label>Monthly budget (₹)</label><input id="sb" class="in" type="number" inputmode="decimal" min="0" value="${S.budget||''}" placeholder="e.g. 20000"><label>Currency</label><input class="in" value="INR (₹)" disabled>
+<h3>About</h3><div class="card"><b>NUVORA</b><small>Your Money. Your Control.<br>Version ${VER} · Created by Tarun<br>Your data is stored only on this device.</small></div><button class="btn-d" data-clear="1">Delete all data</button>`}
+const views={home,tx:txv,an,set:setv}
+function render(){$('#view').innerHTML=views[V]();if(V==='tx')list();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===V))}
+function openM(id,type){const old=id?S.tx.find(x=>x.id===id):null;const t=old?{...old}:{type:type||'expense',amount:'',cat:'',date:nowL(),note:''}
+const m=$('#modal'),keep=()=>{if($('#fa')){t.amount=$('#fa').value;t.cat=$('#fc').value;t.date=$('#fd').value;t.note=$('#fn').value}}
+const draw=()=>{m.innerHTML=`<div class="ov"><div class="sheet"><div class="seg"><button data-ty="expense" class="${t.type==='expense'?'on':''}">Expense</button><button data-ty="income" class="${t.type==='income'?'on':''}">Income</button></div>
+<label>Amount (₹)</label><input id="fa" class="in" type="number" inputmode="decimal" min="0" step="0.01" value="${t.amount}"><label>Category</label><div class="catrow"><select id="fc" class="in">${cats(t.type).map(c=>`<option ${c===t.cat?'selected':''}>${esc(c)}</option>`).join('')}</select><button class="ghost" id="addc">+ New</button></div>
+<label>Date &amp; time</label><input id="fd" class="in" type="datetime-local" value="${t.date}"><label>Note</label><input id="fn" class="in" maxlength="120" value="${esc(t.note)}"><div class="err" id="fe"></div>
+<div class="acts">${old?'<button class="del" id="fdel">Delete</button>':''}<button id="fx">Cancel</button><button class="pri" id="fs">Save</button></div></div></div>`
+m.querySelectorAll('[data-ty]').forEach(b=>b.onclick=()=>{keep();t.type=b.dataset.ty;t.cat='';draw()})
+$('#addc').onclick=()=>{keep();const n=(prompt('New category name')||'').trim().slice(0,24);if(!n)return;const ex=cats(t.type).find(c=>c.toLowerCase()===n.toLowerCase());if(ex)t.cat=ex;else{(S.cats[t.type]=S.cats[t.type]||[]).push(n);t.cat=n;save()}draw()}
+$('#fx').onclick=()=>m.innerHTML=''
+if(old)$('#fdel').onclick=()=>{if(confirm('Delete this transaction?')){S.tx=S.tx.filter(x=>x.id!==id);save();m.innerHTML='';render();toast('Deleted')}}
+$('#fs').onclick=()=>{keep();const a=parseFloat(t.amount);let e=''
+if(!(a>0))e='Enter a valid amount greater than 0.';else if(!t.cat)e='Select a category.';else if(!t.date||isNaN(new Date(t.date)))e='Select a valid date and time.'
+if(e){$('#fe').textContent=e;return}
+const rec={id:old?old.id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),type:t.type,amount:Math.round(a*100)/100,cat:t.cat,date:t.date,note:t.note.trim()}
+if(old)S.tx=S.tx.map(x=>x.id===id?rec:x);else S.tx.push(rec);save();m.innerHTML='';render();toast('Saved')}}
+draw()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-v],[data-p],[data-f],[data-edit],[data-add],[data-clear],[data-qa]');if(!b)return
+if(b.dataset.v){V=b.dataset.v;render();window.scrollTo(0,0)}
+else if(b.dataset.p){P=b.dataset.p;render()}else if(b.dataset.f){F=b.dataset.f;render()}
+else if(b.dataset.edit)openM(b.dataset.edit)
+else if(b.dataset.add)openM(null,'expense')
+else if(b.dataset.qa){const k=b.dataset.qa
+if(k==='expense'||k==='income')openM(null,k)
+else if(k==='reports'){V='an';render();window.scrollTo(0,0)}
+else if(k==='budget'){const v=prompt('Monthly budget (₹)',S.budget||'');if(v===null)return;const n=parseFloat(v);if(!(n>=0)){toast('Enter a valid amount');return}S.budget=n;save();render();toast('Budget saved')}}
+else if(b.dataset.clear&&confirm('Delete ALL NUVORA data from this device? This cannot be undone.')){S={tx:[],cats:{},budget:0,name:'Tarun',photo:''};save();render();toast('All data deleted')}})
+document.addEventListener('input',e=>{if(e.target.id==='q'){Q=e.target.value;list()}})
+document.addEventListener('change',e=>{
+if(e.target.id==='sn'){S.name=e.target.value.trim();save();toast('Saved')}
+if(e.target.id==='sb'){S.budget=Math.max(0,parseFloat(e.target.value)||0);save();toast('Budget saved')}
+if(e.target.id==='ph'&&e.target.files[0]){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),s=Math.min(im.width,im.height);x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,256,256);S.photo=c.toDataURL('image/jpeg',.8);save();render();toast('Photo updated')};im.src=r.result};r.readAsDataURL(e.target.files[0])}})
+render()

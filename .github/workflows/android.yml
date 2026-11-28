@@ -17,6 +17,7 @@ jobs:
       - run: npm install
       - run: npm run build --if-present
       - run: npx cap sync android
+      - run: npx capacitor-assets generate --android
       - name: Termux का aapt2 override हटाएँ
         run: sed -i '/aapt2FromMavenOverride/d' android/gradle.properties
       - run: chmod +x android/gradlew

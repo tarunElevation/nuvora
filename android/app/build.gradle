@@ -7,7 +7,7 @@ android {
         applicationId "com.tarun.nuvora"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
+        versionCode (System.getenv("VERSION_CODE") ?: "1").toInteger()
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -16,7 +16,16 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        nuvora {
+            storeFile file(System.getenv("KS_FILE") ?: "../nuvora.jks")
+            storePassword System.getenv("KS_PASS")
+            keyAlias "nuvora"
+            keyPassword System.getenv("KS_PASS")
+        }
+    }
     buildTypes {
+        debug { signingConfig signingConfigs.nuvora }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'

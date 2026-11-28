@@ -2,6 +2,8 @@ name: Build APK
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -16,14 +18,24 @@ jobs:
           java-version: 21
       - run: npm install
       - run: npm run build --if-present
-      - run: npx cap sync android
+        env:
+          VITE_BUILD: ${{ github.run_number }}
       - run: npx capacitor-assets generate --android
-      - name: Termux का aapt2 override हटाएँ
-        run: sed -i '/aapt2FromMavenOverride/d' android/gradle.properties
+      - run: npx cap sync android
+      - run: sed -i '/aapt2FromMavenOverride/d' android/gradle.properties
+      - run: echo "${{ secrets.KS_B64 }}" | base64 -d > android/nuvora.jks
       - run: chmod +x android/gradlew
       - run: ./gradlew assembleDebug
         working-directory: android
+        env:
+          KS_FILE: ${{ github.workspace }}/android/nuvora.jks
+          KS_PASS: ${{ secrets.KS_PASS }}
+          VERSION_CODE: ${{ github.run_number }}
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk nuvora.apk
       - uses: actions/upload-artifact@v4
         with:
           name: app-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: nuvora.apk
+      - run: gh release create "v${{ github.run_number }}" nuvora.apk --title "NUVORA build ${{ github.run_number }}" --notes "$(git log -1 --pretty=%B)"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

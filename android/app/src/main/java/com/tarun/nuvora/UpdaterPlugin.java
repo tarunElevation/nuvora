@@ -1,0 +1,63 @@
+package com.tarun.nuvora;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
+import androidx.core.content.FileProvider;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+@CapacitorPlugin(name = "Updater")
+public class UpdaterPlugin extends Plugin {
+  private volatile boolean cancelled = false;
+  @PluginMethod public void canInstall(PluginCall c) {
+    JSObject r = new JSObject();
+    r.put("value", Build.VERSION.SDK_INT < 26 || getContext().getPackageManager().canRequestPackageInstalls());
+    c.resolve(r);
+  }
+  @PluginMethod public void openSettings(PluginCall c) {
+    Intent i = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getContext().getPackageName()));
+    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    getContext().startActivity(i);
+    c.resolve();
+  }
+  @PluginMethod public void cancel(PluginCall c) { cancelled = true; c.resolve(); }
+  @PluginMethod public void download(PluginCall c) {
+    final String url = c.getString("url");
+    cancelled = false;
+    new Thread(() -> {
+      try {
+        HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
+        h.setConnectTimeout(15000); h.setReadTimeout(30000);
+        int total = h.getContentLength();
+        File f = new File(getContext().getCacheDir(), "update.apk");
+        try (InputStream in = h.getInputStream(); FileOutputStream out = new FileOutputStream(f)) {
+          byte[] b = new byte[16384]; long done = 0; int n, last = -1;
+          while ((n = in.read(b)) > 0) {
+            if (cancelled) { f.delete(); c.reject("cancelled"); return; }
+            out.write(b, 0, n); done += n;
+            int p = total > 0 ? (int) (done * 100 / total) : 0;
+            if (p != last) { last = p; JSObject o = new JSObject(); o.put("percent", p); notifyListeners("progress", o); }
+          }
+        }
+        c.resolve();
+      } catch (Exception e) { c.reject(e.getMessage() == null ? "error" : e.getMessage()); }
+    }).start();
+  }
+  @PluginMethod public void install(PluginCall c) {
+    File f = new File(getContext().getCacheDir(), "update.apk");
+    Uri u = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".updater", f);
+    Intent i = new Intent(Intent.ACTION_VIEW);
+    i.setDataAndType(u, "application/vnd.android.package-archive");
+    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+    getContext().startActivity(i);
+    c.resolve();
+  }
+}

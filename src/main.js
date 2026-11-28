@@ -1,5 +1,7 @@
 import '@fontsource/sora/400.css';import '@fontsource/sora/700.css';import '@fontsource/sora/800.css'
 import './style.css'
+import {Capacitor,registerPlugin} from '@capacitor/core'
+const Updater=registerPlugin('Updater'),BUILD=Number(import.meta.env.VITE_BUILD||0),REPO='tarunElevation/nuvora'
 const KEY='nuvora_v1',VER='1.0.0'
 const DE=['Food','Shopping','Transportation','Bills','Entertainment','Healthcare','Education','Travel','Groceries','Other'],DI=['Salary','Business','Freelance','Other']
 let S=load(),V='home',P='month',F='all',Q=''
@@ -50,7 +52,7 @@ return `<h2>Analytics</h2><h3>Last 7 Days Spending</h3><div class="card"><div cl
 <h3>Income vs Expense</h3><div class="card"><div class="cat"><div><span>Income</span><b class="income">${fmt(inc)}</b></div><div class="prog"><i style="width:${inc/mx*100}%"></i></div></div><div class="cat"><div><span>Expense</span><b class="expense">${fmt(exp)}</b></div><div class="prog"><i class="over" style="width:${exp/mx*100}%"></i></div></div><small>Savings: ${fmt(inc-exp)}</small></div>
 <h3>Category Breakdown</h3><div class="card">${cs.length?cs.map(([c,v])=>`<div class="cat"><div><span>${esc(c)}</span><span>${fmt(v)} · ${Math.round(v/exp*100)}%</span></div><div class="prog"><i style="width:${v/exp*100}%"></i></div></div>`).join(''):'<div class="empty">No expenses this month</div>'}</div>`}
 function setv(){return `<h2>Settings</h2><label>Your name</label><input id="sn" class="in" value="${esc(S.name)}" maxlength="30"><label>Monthly budget (₹)</label><input id="sb" class="in" type="number" inputmode="decimal" min="0" value="${S.budget||''}" placeholder="e.g. 20000"><label>Currency</label><input class="in" value="INR (₹)" disabled>
-<h3>About</h3><div class="card"><b>NUVORA</b><small>Your Money. Your Control.<br>Version ${VER} · Created by Tarun<br>Your data is stored only on this device.</small></div><button class="btn-d" data-clear="1">Delete all data</button>`}
+<h3>About</h3><div class="card"><b>NUVORA</b><small>Your Money. Your Control.<br>Version ${VER} (build ${BUILD}) · Created by Tarun<br>Your data is stored only on this device.</small></div><button class="ghost" style="width:100%;margin-top:10px" data-upd="1">Check for updates</button><button class="btn-d" data-clear="1">Delete all data</button>`}
 const views={home,tx:txv,an,set:setv}
 function render(){$('#view').innerHTML=views[V]();if(V==='tx')list();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===V))}
 function openM(id,type){const old=id?S.tx.find(x=>x.id===id):null;const t=old?{...old}:{type:type||'expense',amount:'',cat:'',date:nowL(),note:''}
@@ -85,3 +87,22 @@ if(e.target.id==='sn'){S.name=e.target.value.trim();save();toast('Saved')}
 if(e.target.id==='sb'){S.budget=Math.max(0,parseFloat(e.target.value)||0);save();toast('Budget saved')}
 if(e.target.id==='ph'&&e.target.files[0]){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),s=Math.min(im.width,im.height);x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,256,256);S.photo=c.toDataURL('image/jpeg',.8);save();render();toast('Photo updated')};im.src=r.result};r.readAsDataURL(e.target.files[0])}})
 render()
+
+async function doCheck(manual){
+if(!Capacitor.isNativePlatform()){if(manual)toast('Updates work in the installed app');return}
+try{const r=await fetch('https://api.github.com/repos/'+REPO+'/releases/latest');if(!r.ok)throw 0;const j=await r.json()
+const n=parseInt(String(j.tag_name).replace(/\D/g,''),10),a=(j.assets||[]).find(x=>x.name==='nuvora.apk')
+if(n>BUILD&&a)updModal(n,j.body||'Improvements and fixes.',a.browser_download_url);else if(manual)toast('You are on the latest version')}
+catch(e){if(manual)toast('Could not check for updates')}}
+function updModal(n,notes,url){$('#modal').innerHTML=`<div class="ov"><div class="sheet"><h2>New update detected</h2><small>Build ${BUILD} → ${n}</small><h3>What's new</h3><div class="tip">${esc(notes)}</div><div class="acts"><button id="uc">Cancel</button><button class="pri" id="uu">Update</button></div></div></div>`
+$('#uc').onclick=()=>{$('#modal').innerHTML=''};$('#uu').onclick=()=>startUpd(url)}
+async function startUpd(url){
+const c=await Updater.canInstall()
+if(!c.value){toast('Allow "Install unknown apps" for NUVORA, then tap Update again');await Updater.openSettings();return}
+$('#modal').innerHTML=`<div class="ov"><div class="sheet"><h2>Updating NUVORA</h2><div class="prog"><i id="up" style="width:0%"></i></div><b id="ut">Starting...</b><div class="acts"><button id="uc2">Cancel</button></div></div></div>`
+$('#uc2').onclick=async()=>{await Updater.cancel();$('#modal').innerHTML=''}
+const h=await Updater.addListener('progress',e=>{const p=$('#up');if(p){p.style.width=e.percent+'%';$('#ut').textContent='Downloading '+e.percent+'%'}})
+try{await Updater.download({url});h.remove();const t=$('#ut');if(t)t.textContent='Download complete. Installing...';await Updater.install()}
+catch(e){h.remove();$('#modal').innerHTML='';if(String(e&&e.message||e)!=='cancelled')toast('Update failed. Please try again.')}}
+document.addEventListener('click',e=>{if(e.target.closest('[data-upd]'))doCheck(true)})
+setTimeout(()=>doCheck(false),2500)

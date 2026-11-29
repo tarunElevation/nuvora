@@ -60,4 +60,24 @@ public class UpdaterPlugin extends Plugin {
     getContext().startActivity(i);
     c.resolve();
   }
+  @PluginMethod public void shareFile(PluginCall c) {
+    String name = c.getString("name"), data = c.getString("data"), mime = c.getString("mime", "application/octet-stream");
+    if (name == null || data == null) { c.reject("missing file"); return; }
+    try {
+      File dir = new File(getContext().getCacheDir(), "exports");
+      if (!dir.exists()) dir.mkdirs();
+      File f = new File(dir, name.replaceAll("[^A-Za-z0-9._-]", "_"));
+      try (FileOutputStream out = new FileOutputStream(f)) { out.write(android.util.Base64.decode(data, android.util.Base64.DEFAULT)); }
+      Uri u = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".updater", f);
+      Intent s = new Intent(Intent.ACTION_SEND);
+      s.setType(mime);
+      s.putExtra(Intent.EXTRA_STREAM, u);
+      s.setClipData(android.content.ClipData.newRawUri(name, u));
+      s.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+      Intent ch = Intent.createChooser(s, "Save or share " + name);
+      ch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+      getContext().startActivity(ch);
+      c.resolve();
+    } catch (Exception e) { c.reject(e.getMessage() == null ? "error" : e.getMessage()); }
+  }
 }

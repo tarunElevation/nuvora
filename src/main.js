@@ -19,7 +19,9 @@ const greet = () => { const h = new Date().getHours(), n = esc(((S.profile && S.
 const monthTx = (off = 0) => S.tx.filter(t => inMonth(t, off))
 const mname = off => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth() + off, 1).toLocaleDateString('en-IN', { month: 'short' }) }
 function toast(m) { const t = $('#toast'); t.textContent = m; t.className = 'show'; clearTimeout(toast.h); toast.h = setTimeout(() => t.className = '', 2200) }
-const go = v => { V = v; render(); window.scrollTo(0, 0) }
+const NAVSTK = []   // back-button history: previous screens
+const pushNav = () => { NAVSTK.push({ v: V, pay: PAY }); if (NAVSTK.length > 30) NAVSTK.shift() }
+const go = v => { if (v !== V) pushNav(); V = v; render(); window.scrollTo(0, 0) }
 const closeM = () => { $('#modal').innerHTML = '' }
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition
 
@@ -686,7 +688,7 @@ const A = {
   quick: quickAdd,
   voice: el => voice(el.dataset.target),
   ask: el => ask(el.dataset.q),
-  'pay-tab': el => { PAY = el.dataset.tab; if (V !== 'pay') go('pay'); else render() },
+  'pay-tab': el => { if (V !== 'pay') { PAY = el.dataset.tab; go('pay') } else { if (PAY !== el.dataset.tab) pushNav(); PAY = el.dataset.tab; render() } },
   'budget-edit': () => form({ eyebrow: 'SMART BUDGET', title: 'Budgets', val: { m: S.budget.month || '', w: S.budget.week || '' }, fields: [['m', 'MONTHLY BUDGET (INR)', 'number', { ph: 'e.g. 20000' }], ['w', 'WEEKLY BUDGET (INR, OPTIONAL)', 'number', { ph: 'e.g. 5000' }]], onSave: o => { if (!nn(o.m) || !nn(o.w)) return 'Enter valid amounts.'; S.budget.month = o.m || 0; S.budget.week = o.w || 0; toast('Budget saved') } }),
   catbud: el => { const c = el.dataset.c; form({ eyebrow: 'CATEGORY BUDGET', title: c, val: { b: S.budget.cat[c] || '' }, fields: [['b', 'MONTHLY LIMIT (INR) — LEAVE EMPTY TO REMOVE', 'number']], onSave: o => { if (!nn(o.b)) return 'Enter a valid amount.'; if (o.b > 0) S.budget.cat[c] = o.b; else delete S.budget.cat[c]; toast('Saved') } }) },
   'emi-form': el => emiForm(el.dataset.id),
@@ -754,16 +756,17 @@ if (Capacitor.isNativePlatform()) {
   setTimeout(scheduleReminders, 4000)
 }
 
-/* Android back button: close sheet -> go Home -> minimise app (no extra plugin needed) */
-history.replaceState({ b: 1 }, ''); history.pushState({ s: 1 }, '')
-window.addEventListener('popstate', () => {
-  history.pushState({ s: 1 }, '')
-  const off = () => { if (Capacitor.isNativePlatform()) Native.exitApp().catch(() => {}) }
-  if ($('#lock').innerHTML.trim()) return off()
-  if ($('#modal').innerHTML.trim()) { closeM(); return }
-  if (V !== 'home') { go('home'); return }
-  off()
-})
+/* Android back button: called from MainActivity. Returns true if handled, false -> app minimises */
+window.__nuvoraBack = () => {
+  try {
+    if ($('#lock').innerHTML.trim()) return false
+    if ($('#modal').innerHTML.trim()) { closeM(); return true }
+    const p = NAVSTK.pop()
+    if (p) { V = p.v; PAY = p.pay; render(); window.scrollTo(0, 0); return true }
+    if (V !== 'home') { V = 'home'; render(); window.scrollTo(0, 0); return true }
+  } catch (e) {}
+  return false
+}
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (runRecurring()) render(); scheduleReminders() } })
 if (Capacitor.isNativePlatform()) Native.version().then(v => { if (v && v.code > 0) BUILD = v.code }).catch(() => {})
 setTimeout(() => checkUpdate(false), 3000)

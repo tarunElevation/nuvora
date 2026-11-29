@@ -5,15 +5,15 @@ import { Capacitor } from '@capacitor/core'
 import { DE, DI, load, persist, fresh, migrate, uid, esc, r2, fmt, ymd, today, nowL, pdate, days, addMonths, dshort, dlong, dtime, dueText, sum, inMonth, inPeriod, weekStart, byCat, parseEntry, csvCell, parseCSV, monthKey } from './store.js'
 import { Native, icon, catIcon, PALETTE, bars, donut, line, saveFile, makePDF, sha256, encrypt, decrypt } from './ui.js'
 
-const VER = '2.2.0', REPO = 'tarunElevation/nuvora-releases'
+const VER = '2.3.0', REPO = 'tarunElevation/nuvora-releases'
 let BUILD = Number(import.meta.env.VITE_BUILD || 0)
 const $ = s => document.querySelector(s)
 let S = load(), V = 'home'
 const T = { p: 'month', f: 'all', c: 'all', q: '' }          // Activity filters
 let PAY = 'emi', DEBT = 'lent', DQ = '', SHOWDONE = false, AN = 'month'
-let chat = []
+let chat = [], BIO = false
 
-const save = () => { if (!persist(S)) toast('Could not save data on this device') }
+const save = () => { if (!persist(S)) toast('Could not save data on this device'); clearTimeout(save.t); save.t = setTimeout(scheduleReminders, 1500) }
 const cats = t => [...(t === 'income' ? DI : DE), ...(S.cats[t] || [])]
 const greet = () => { const h = new Date().getHours(), n = esc(((S.profile && S.profile.name) || '').trim().split(/\s+/)[0].slice(0, 14)), g = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; return g + (n ? ', ' + n : '') + '.' }
 const monthTx = (off = 0) => S.tx.filter(t => inMonth(t, off))
@@ -336,8 +336,9 @@ function settings() {
     ${SR ? `<label class="set-row"><span>Voice input language</span><select id="vl" class="in sm"><option value="en-IN" ${S.settings.voice !== 'hi-IN' ? 'selected' : ''}>English (India)</option><option value="hi-IN" ${S.settings.voice === 'hi-IN' ? 'selected' : ''}>Hindi</option></select></label>` : ''}
     <label class="set-row"><span>Dark mode</span><input type="checkbox" class="switch" data-act="theme" ${S.settings.theme !== 'light' ? 'checked' : ''}></label></div>
   <div class="set-group"><span class="eyebrow">NOTIFICATIONS</span>${sw('emi', 'EMI reminders')}${sw('bill', 'Bill reminders')}${sw('credit', 'Credit due dates')}${sw('debt', 'Udhar repayments')}${sw('budget', 'Budget alerts (80% / 100%)')}${sw('backup', 'Backup reminders')}
-    <p class="fine">Reminders appear in the bell on the home screen when you open the app.</p></div>
-  <div class="set-group"><span class="eyebrow">SECURITY</span>${row('pin', 'lock', S.settings.pin ? 'Change app lock PIN' : 'Set app lock PIN', S.settings.pin ? 'App lock is on' : 'Ask for a PIN when NUVORA opens')}${S.settings.pin ? row('pin-off', 'shield', 'Turn off app lock') : ''}</div>
+    <label class="set-row"><span>Phone notifications</span><input type="checkbox" class="switch" data-act="push" ${S.settings.push !== false ? 'checked' : ''}></label>
+    <p class="fine">Due dates also reach your phone's notification bar at 9 AM, the day before and on the day.</p></div>
+  <div class="set-group"><span class="eyebrow">SECURITY</span>${row('pin', 'lock', S.settings.pin ? 'Change app lock PIN' : 'Set app lock PIN', S.settings.pin ? 'App lock is on' : 'Ask for a PIN when NUVORA opens')}${BIO && S.settings.pin ? row('bio', 'lock', S.settings.bio ? 'Turn off fingerprint unlock' : 'Turn on fingerprint unlock', 'PIN stays as the backup') : ''}${S.settings.pin ? row('pin-off', 'shield', 'Turn off app lock') : ''}</div>
   <div class="set-group"><span class="eyebrow">AUTOMATION</span>${row('rec', 'refresh', 'Recurring entries', S.rec.filter(r => r.on).length + ' active · salary, SIP, rent')}</div>
   <div class="set-group"><span class="eyebrow">BACKUP & DATA</span>
     ${row('backup', 'download', 'Back up data (JSON)', S.settings.lastBackup ? 'Last backup ' + dlong(S.settings.lastBackup) : 'Never backed up')}
@@ -472,14 +473,17 @@ function lockScreen() {
   if (!S.settings.pin) return
   locked = true; let pin = ''
   const el = $('#lock')
+  const bioUnlock = async () => { try { const r = await Native.biometricAuth({ title: 'Unlock NUVORA' }); if (r && r.ok) { locked = false; el.innerHTML = ''; render() } } catch (e) {} }
   const draw = (msg = '') => {
     el.innerHTML = `<div class="lock"><div class="brand-mark lg im"><img src="/logo-mark.png" alt=""></div><h2>NUVORA is locked</h2><p class="${msg ? 'bad' : ''}">${msg || 'Enter your PIN'}</p><div class="dots">${[...Array(Math.max(4, pin.length))].map((_, i) => `<i class="${i < pin.length ? 'on' : ''}"></i>`).join('')}</div>
-    <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map(k => `<button data-k="${k}" ${k === '' ? 'disabled' : ''}>${k}</button>`).join('')}</div><button class="link" id="lk-ok">Unlock</button></div>`
+    <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map(k => `<button data-k="${k}" ${k === '' ? 'disabled' : ''}>${k}</button>`).join('')}</div>${BIO && S.settings.bio ? '<button class="link" id="lk-bio">Use fingerprint</button>' : ''}<button class="link" id="lk-ok">Unlock</button></div>`
     el.querySelectorAll('[data-k]').forEach(b => b.onclick = async () => { const k = b.dataset.k; if (k === '⌫') pin = pin.slice(0, -1); else if (pin.length < 6) pin += k; draw(); if (pin.length >= 4) tryPin(false) })
     $('#lk-ok').onclick = () => tryPin(true)
+    const bb = $('#lk-bio'); if (bb) bb.onclick = bioUnlock
   }
   const tryPin = async manual => { if (await sha256(pin) === S.settings.pin) { locked = false; el.innerHTML = ''; render() } else if (manual || pin.length === 6) { pin = ''; draw('Wrong PIN. Try again.') } }
   draw()
+  if (BIO && S.settings.bio) bioUnlock()
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = Date.now(); else if (S.settings.pin && !locked && Date.now() - hiddenAt > 60000) lockScreen() })
 function setPin() {
@@ -630,6 +634,28 @@ function runRecurring() {
   if (n) { save(); toast(n + ' recurring ' + (n > 1 ? 'entries' : 'entry') + ' added') }
   return n
 }
+function scheduleReminders() {
+  if (!Capacitor.isNativePlatform()) return
+  const N = S.settings.notif, items = [], now = Date.now(), lim = now + 60 * 864e5
+  const hash = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h) % 2147483000 + 1 }
+  const add = (key, date, label) => {
+    if (!date || !/^\d{4}-\d{2}-\d{2}/.test(date)) return
+    for (const off of [1, 0]) {
+      const dt = pdate(date.slice(0, 10)); dt.setDate(dt.getDate() - off); dt.setHours(9, 0, 0, 0)
+      const at = dt.getTime(); if (at <= now || at > lim) continue
+      items.push({ id: hash(key + date + off), at, title: 'NUVORA reminder', body: label + (off ? ' — due tomorrow.' : ' — due today.') })
+    }
+  }
+  if (S.settings.push !== false) {
+    if (N.emi) S.emi.forEach(e => add('e' + e.id, e.next, `${e.name} EMI ${fmt(e.amt)}`))
+    if (N.bill) S.bills.filter(b => !b.done).forEach(b => add('b' + b.id, b.due, `${b.name} bill ${fmt(b.amt)}`))
+    if (N.credit) S.credit.filter(c => c.out > 0 && c.due).forEach(c => add('c' + c.id, c.due, `${c.name} payment ${fmt(c.out)}`))
+    if (N.debt) S.debts.filter(x => !x.closed && x.due).forEach(x => add('d' + x.id, x.due, (x.kind === 'lent' ? `Collect ${fmt(pending(x))} from ` : `Repay ${fmt(pending(x))} to `) + x.person))
+  }
+  items.sort((a, b) => a.at - b.at)
+  Native.scheduleReminders({ json: JSON.stringify(items.slice(0, 60)) }).catch(() => {})
+  if (items.length) Native.askNotif().catch(() => {})
+}
 function recSheet() {
   const F = { weekly: 'Every week', monthly: 'Every month', yearly: 'Every year' }
   sheet(`<button class="modal-close" data-act="close">×</button><span class="eyebrow">AUTOMATIC ENTRIES</span><h2>Recurring</h2>${S.rec.length ? S.rec.map(r => `<div class="set-row"><span class="st">${esc(r.note || r.cat)}<small>${r.type === 'income' ? '+' : '−'}${fmt(r.amount)} · ${F[r.freq]} · ${r.on ? 'next ' + dshort(nth(r.a, r.freq, r.k)) : 'paused'}</small></span><span><button class="mini" data-act="rec-tog" data-id="${r.id}">${r.on ? 'PAUSE' : 'RESUME'}</button> <button class="mini" data-act="rec-del" data-id="${r.id}">DELETE</button></span></div>`).join('') : empty('No recurring entries yet. When you add an expense or income, choose “Repeat”.')}`)
@@ -645,6 +671,11 @@ const A = {
   },
   'alert-go': el => { closeM(); if (el.dataset.tab) PAY = el.dataset.tab; go(el.dataset.v) },
   'nav-set-notif': () => { closeM(); go('set') },
+  bio: async () => {
+    if (S.settings.bio) { S.settings.bio = false; save(); render(); toast('Fingerprint unlock off'); return }
+    try { const r = await Native.biometricAuth({ title: 'Confirm your fingerprint' }); if (r && r.ok) { S.settings.bio = true; save(); render(); toast('Fingerprint unlock on') } else toast('Fingerprint not confirmed') } catch (e) { toast('Fingerprint is not available') }
+  },
+  push: el => { S.settings.push = el.checked; save(); scheduleReminders() },
   'rec': recSheet,
   'rec-tog': el => { const r = byId(S.rec, el.dataset.id); if (r) { r.on = !r.on; save(); recSheet() } },
   'rec-del': el => { if (confirm('Delete this recurring entry? Entries already added stay.')) { S.rec = S.rec.filter(x => x.id !== el.dataset.id); save(); recSheet() } },
@@ -683,7 +714,7 @@ const A = {
   notif: el => { S.settings.notif[el.dataset.k] = el.checked; save() },
   theme: el => { S.settings.theme = el.checked ? 'dark' : 'light'; save(); render() },
   pin: setPin,
-  'pin-off': async () => { const p = prompt('Enter your current PIN to turn off app lock'); if (p === null) return; if (await sha256(p) !== S.settings.pin) { toast('Wrong PIN'); return } S.settings.pin = ''; save(); render(); toast('App lock turned off') },
+  'pin-off': async () => { const p = prompt('Enter your current PIN to turn off app lock'); if (p === null) return; if (await sha256(p) !== S.settings.pin) { toast('Wrong PIN'); return } S.settings.pin = ''; S.settings.bio = false; save(); render(); toast('App lock turned off') },
   backup: () => doBackup('').catch(() => toast('Backup failed')),
   'backup-enc': () => form({ eyebrow: 'ENCRYPTED BACKUP', title: 'Choose a password', fields: [['p1', 'PASSWORD (MIN 6 CHARACTERS)', 'password'], ['p2', 'CONFIRM PASSWORD', 'password']], saveLabel: 'CREATE BACKUP', onSave: o => { if (o.p1.length < 6) return 'Use at least 6 characters.'; if (o.p1 !== o.p2) return 'Passwords do not match.'; setTimeout(() => doBackup(o.p1).catch(() => toast('Backup failed')), 50) } }),
   restore: () => $('#rf').click(),
@@ -718,6 +749,10 @@ document.addEventListener('change', e => {
 runRecurring()
 render()
 lockScreen()
+if (Capacitor.isNativePlatform()) {
+  Native.biometricAvailable().then(r => { BIO = !!(r && r.value); if (locked) lockScreen(); else render() }).catch(() => {})
+  setTimeout(scheduleReminders, 4000)
+}
 
 /* Android back button: close sheet -> go Home -> minimise app (no extra plugin needed) */
 history.replaceState({ b: 1 }, ''); history.pushState({ s: 1 }, '')
@@ -729,6 +764,6 @@ window.addEventListener('popstate', () => {
   if (V !== 'home') { go('home'); return }
   off()
 })
-document.addEventListener('visibilitychange', () => { if (!document.hidden && runRecurring()) render() })
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (runRecurring()) render(); scheduleReminders() } })
 if (Capacitor.isNativePlatform()) Native.version().then(v => { if (v && v.code > 0) BUILD = v.code }).catch(() => {})
 setTimeout(() => checkUpdate(false), 3000)

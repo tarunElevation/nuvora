@@ -35,6 +35,43 @@ public class UpdaterPlugin extends Plugin {
       JSObject r = new JSObject(); r.put("code", code); c.resolve(r);
     } catch (Exception e) { c.reject("error"); }
   }
+  @PluginMethod public void biometricAvailable(PluginCall c) {
+    JSObject r = new JSObject();
+    int s = androidx.biometric.BiometricManager.from(getContext()).canAuthenticate(androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK);
+    r.put("value", s == androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS);
+    c.resolve(r);
+  }
+  @PluginMethod public void biometricAuth(PluginCall c) {
+    final String title = c.getString("title", "Unlock NUVORA");
+    getActivity().runOnUiThread(() -> {
+      try {
+        androidx.biometric.BiometricPrompt.PromptInfo info = new androidx.biometric.BiometricPrompt.PromptInfo.Builder()
+          .setTitle(title).setNegativeButtonText("Use PIN")
+          .setAllowedAuthenticators(androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK).build();
+        androidx.biometric.BiometricPrompt bp = new androidx.biometric.BiometricPrompt(getActivity(),
+          androidx.core.content.ContextCompat.getMainExecutor(getContext()),
+          new androidx.biometric.BiometricPrompt.AuthenticationCallback() {
+            @Override public void onAuthenticationSucceeded(androidx.biometric.BiometricPrompt.AuthenticationResult result) { JSObject r = new JSObject(); r.put("ok", true); c.resolve(r); }
+            @Override public void onAuthenticationError(int code, CharSequence msg) { JSObject r = new JSObject(); r.put("ok", false); c.resolve(r); }
+          });
+        bp.authenticate(info);
+      } catch (Exception e) { JSObject r = new JSObject(); r.put("ok", false); c.resolve(r); }
+    });
+  }
+  @PluginMethod public void askNotif(PluginCall c) {
+    if (Build.VERSION.SDK_INT >= 33 && androidx.core.content.ContextCompat.checkSelfPermission(getContext(), "android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+      androidx.core.app.ActivityCompat.requestPermissions(getActivity(), new String[] { "android.permission.POST_NOTIFICATIONS" }, 7001);
+    }
+    c.resolve();
+  }
+  @PluginMethod public void scheduleReminders(PluginCall c) {
+    try {
+      ReminderReceiver.cancelAll(getContext());
+      ReminderReceiver.store(getContext(), c.getString("json", "[]"));
+      ReminderReceiver.schedule(getContext());
+      c.resolve();
+    } catch (Exception e) { c.reject(e.getMessage() == null ? "error" : e.getMessage()); }
+  }
   @PluginMethod public void exitApp(PluginCall c) { getActivity().moveTaskToBack(true); c.resolve(); }
   @PluginMethod public void cancel(PluginCall c) { cancelled = true; c.resolve(); }
   @PluginMethod public void download(PluginCall c) {

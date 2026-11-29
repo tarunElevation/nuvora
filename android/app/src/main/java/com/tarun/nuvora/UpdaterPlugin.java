@@ -35,6 +35,7 @@ public class UpdaterPlugin extends Plugin {
       JSObject r = new JSObject(); r.put("code", code); c.resolve(r);
     } catch (Exception e) { c.reject("error"); }
   }
+  @PluginMethod public void exitApp(PluginCall c) { getActivity().moveTaskToBack(true); c.resolve(); }
   @PluginMethod public void cancel(PluginCall c) { cancelled = true; c.resolve(); }
   @PluginMethod public void download(PluginCall c) {
     final String url = c.getString("url");

@@ -10,7 +10,7 @@ const blank = () => ({
   tx: [],
   cats: { expense: [], income: [] },
   budget: { month: 0, week: 0, cat: {} },
-  emi: [], credit: [], debts: [], bills: [],
+  emi: [], credit: [], debts: [], bills: [], rec: [],
   settings: { theme: 'dark', notif: { emi: true, bill: true, budget: true, credit: true, debt: true, backup: true }, pin: '', lastBackup: '', seen: '' }
 })
 
@@ -27,7 +27,7 @@ export function migrate(d) {
   if (typeof d.budget === 'number') o.budget = { month: d.budget, week: 0, cat: d.cb || {} }
   else o.budget = { ...b.budget, ...(d.budget || {}), cat: { ...((d.budget && d.budget.cat) || d.cb || {}) } }
   o.emi = (Array.isArray(d.emi) ? d.emi : []).map(e => ({ total: 0, rate: 0, start: '', end: '', hist: [], ...e }))
-  for (const k of ['credit', 'debts', 'bills']) o[k] = Array.isArray(d[k]) ? d[k] : []
+  for (const k of ['credit', 'debts', 'bills', 'rec']) o[k] = Array.isArray(d[k]) ? d[k] : []
   o.settings = { ...b.settings, ...(d.settings || {}), notif: { ...b.settings.notif, ...((d.settings && d.settings.notif) || {}) } }
   delete o.name; delete o.photo; delete o.cb
   o.v = 2

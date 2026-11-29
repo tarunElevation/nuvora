@@ -5,7 +5,7 @@ import { Capacitor } from '@capacitor/core'
 import { DE, DI, load, persist, fresh, migrate, uid, esc, r2, fmt, ymd, today, nowL, pdate, days, addMonths, dshort, dlong, dtime, dueText, sum, inMonth, inPeriod, weekStart, byCat, parseEntry, csvCell, parseCSV, monthKey } from './store.js'
 import { Native, icon, catIcon, PALETTE, bars, donut, line, saveFile, makePDF, sha256, encrypt, decrypt } from './ui.js'
 
-const VER = '2.1.0', REPO = 'tarunElevation/nuvora-releases'
+const VER = '2.2.0', REPO = 'tarunElevation/nuvora-releases'
 let BUILD = Number(import.meta.env.VITE_BUILD || 0)
 const $ = s => document.querySelector(s)
 let S = load(), V = 'home'
@@ -40,7 +40,7 @@ function alerts() {
   due(N.bill, 'bill', S.bills.filter(b => !b.done).map(b => ({ d: b.due, b })), x => `${x.b.name} bill ${fmt(x.b.amt)}`, 'bills')
   due(N.credit, 'credit', S.credit.filter(c => c.out > 0 && c.due).map(c => ({ d: c.due, c })), x => `${x.c.name} payment ${fmt(x.c.out)}`, 'credit')
   due(N.debt, 'debt', S.debts.filter(d => !d.closed && d.due).map(d => ({ d: d.due, x: d })), x => (x.x.kind === 'lent' ? `Collect ${fmt(pending(x.x))} from ` : `Repay ${fmt(pending(x.x))} to `) + x.x.person, 'udhar')
-  if (N.backup && S.tx.length >= 5) { const lb = S.settings.lastBackup; if (!lb || days(lb) < -30) a.push({ k: 'backup', t: lb ? `Last backup was ${-days(lb)} days ago. Back up your data.` : 'You have never backed up your data.', go: 'set' }) }
+  if (N.backup && S.tx.length >= 3) { const lb = S.settings.lastBackup; if (!lb || days(lb) < -7) a.push({ k: 'backup', t: lb ? `Last backup was ${-days(lb)} days ago. Back up your data.` : 'You have never backed up your data.', go: 'set' }) }
   const n = new Date()
   if (n.getDate() <= 5) { const lm = monthTx(-1); if (lm.length) { const i = sum(lm, 'income'), e = sum(lm, 'expense'); a.push({ k: 'summary', t: `${mname(-1)} summary: income ${fmt(i)}, spent ${fmt(e)}, saved ${fmt(i - e)}.`, go: 'an' }) } }
   return a
@@ -71,7 +71,7 @@ const prog = (v, max) => { const p = max ? Math.round(v / max * 100) : 0; return
 const change = (a, b, good) => { if (!(b > 0)) return `<small class="mut">This month</small>`; const c = Math.round((a - b) / b * 1000) / 10; return `<small class="${(c >= 0) === good ? '' : 'bad'}">${c >= 0 ? '↑' : '↓'} ${Math.abs(c)}% vs ${mname(-1)}</small>` }
 function txRow(t) {
   return `<div class="transaction" data-act="tx-edit" data-id="${t.id}"><div class="transaction-icon ${t.type}">${icon(catIcon(t.cat))}</div>
-  <div class="transaction-info"><strong>${esc(t.note || t.cat)}</strong><span>${esc(t.cat)} · ${dtime(t.date)}</span></div>
+  <div class="transaction-info"><strong>${esc(t.note || t.cat)}</strong><span>${esc(t.cat)}${t.mode ? ' · ' + esc(t.mode) : ''} · ${dtime(t.date)}</span></div>
   <strong class="amount ${t.type === 'income' ? 'positive' : ''}">${t.type === 'income' ? '+' : '−'}${fmt(t.amount)}</strong></div>`
 }
 
@@ -338,6 +338,7 @@ function settings() {
   <div class="set-group"><span class="eyebrow">NOTIFICATIONS</span>${sw('emi', 'EMI reminders')}${sw('bill', 'Bill reminders')}${sw('credit', 'Credit due dates')}${sw('debt', 'Udhar repayments')}${sw('budget', 'Budget alerts (80% / 100%)')}${sw('backup', 'Backup reminders')}
     <p class="fine">Reminders appear in the bell on the home screen when you open the app.</p></div>
   <div class="set-group"><span class="eyebrow">SECURITY</span>${row('pin', 'lock', S.settings.pin ? 'Change app lock PIN' : 'Set app lock PIN', S.settings.pin ? 'App lock is on' : 'Ask for a PIN when NUVORA opens')}${S.settings.pin ? row('pin-off', 'shield', 'Turn off app lock') : ''}</div>
+  <div class="set-group"><span class="eyebrow">AUTOMATION</span>${row('rec', 'refresh', 'Recurring entries', S.rec.filter(r => r.on).length + ' active · salary, SIP, rent')}</div>
   <div class="set-group"><span class="eyebrow">BACKUP & DATA</span>
     ${row('backup', 'download', 'Back up data (JSON)', S.settings.lastBackup ? 'Last backup ' + dlong(S.settings.lastBackup) : 'Never backed up')}
     ${row('backup-enc', 'lock', 'Encrypted backup', 'Protected with a password')}
@@ -378,8 +379,8 @@ const pos = v => v > 0, nn = v => v >= 0 || isNaN(v), txt = v => !!v, dt = v => 
 /* ---------- transaction form ---------- */
 function txForm(id, type = 'expense', pre) {
   const old = id ? S.tx.find(x => x.id === id) : null
-  const t = old ? { ...old } : { type, amount: '', cat: '', date: nowL(), note: '', ...(pre || {}) }
-  const keep = () => { if ($('#fa')) { t.amount = $('#fa').value; t.cat = $('#fc').value; t.date = $('#fdt').value; t.note = $('#fn').value } }
+  const t = old ? { ...old } : { type, amount: '', cat: '', date: nowL(), note: '', mode: '', rep: '', ...(pre || {}) }
+  const keep = () => { if ($('#fa')) { t.amount = $('#fa').value; t.cat = $('#fc').value; t.date = $('#fdt').value; t.note = $('#fn').value; t.mode = $('#fm').value; if ($('#fr')) t.rep = $('#fr').value } }
   const draw = () => {
     sheet(`<button class="modal-close" data-act="close">×</button><span class="eyebrow">${old ? 'EDIT TRANSACTION' : 'NUVORA MONEY MANAGER'}</span><h2>${old ? 'Edit' : 'Add'} ${t.type === 'income' ? 'Income' : 'Expense'}</h2>
     ${old ? '' : `<div class="quick-bar in-sheet"><input id="fq" placeholder='Quick fill: "500 petrol"'>${SR ? `<button class="qb-mic" data-act="voice" data-target="fq">${icon('mic')}</button>` : ''}<button class="qb-go" id="fqb">${icon('check')}</button></div>`}
@@ -388,6 +389,8 @@ function txForm(id, type = 'expense', pre) {
     <label>CATEGORY<div class="catrow"><select id="fc">${cats(t.type).map(c => `<option ${c === t.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><button class="mini" id="addc" type="button">+ NEW</button></div></label>
     <label>DATE & TIME<input id="fdt" type="datetime-local" value="${esc(t.date)}"></label>
     <label>NOTE<input id="fn" maxlength="120" value="${esc(t.note)}" placeholder="${t.type === 'income' ? 'e.g. November salary' : 'e.g. Lunch with team'}"></label>
+<label>PAID VIA<select id="fm">${['', 'Cash', 'UPI', 'Card', 'Bank'].map(m => `<option value="${m}" ${m === (t.mode || '') ? 'selected' : ''}>${m || 'Not set'}</option>`).join('')}</select></label>
+    ${old ? '' : `<label>REPEAT<select id="fr">${[['', 'Does not repeat'], ['weekly', 'Every week'], ['monthly', 'Every month'], ['yearly', 'Every year']].map(([v, l]) => `<option value="${v}" ${v === (t.rep || '') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`}
     <div class="err" id="fe"></div><button class="submit-button" id="fs">${old ? 'SAVE CHANGES' : 'SAVE TRANSACTION'}</button>${old ? '<button class="del-button" id="fdel">DELETE</button>' : ''}`)
     document.querySelectorAll('[data-ty]').forEach(b => b.onclick = () => { keep(); t.type = b.dataset.ty; t.cat = ''; draw() })
     if (!old) $('#fqb').onclick = () => { const p = parseEntry($('#fq').value); if (!p) { $('#fe').textContent = 'Could not find an amount. Try "250 food".'; return } keep(); Object.assign(t, p); draw(); toast('Filled — check and tap Save') }
@@ -397,8 +400,9 @@ function txForm(id, type = 'expense', pre) {
       keep(); const a = parseFloat(t.amount); let e = ''
       if (!(a > 0)) e = 'Enter an amount greater than 0.'; else if (a > 1e9) e = 'Amount is too large.'; else if (!t.cat) e = 'Select a category.'; else if (!t.date || isNaN(pdate(t.date))) e = 'Select a valid date and time.'
       if (e) { $('#fe').textContent = e; return }
-      const rec = { id: old ? old.id : uid(), type: t.type, amount: r2(a), cat: t.cat, date: t.date, note: (t.note || '').trim() }
+      const rec = { id: old ? old.id : uid(), type: t.type, amount: r2(a), cat: t.cat, date: t.date, note: (t.note || '').trim(), mode: t.mode || '' }
       if (old) S.tx = S.tx.map(x => x.id === id ? rec : x); else S.tx.push(rec)
+      if (!old && t.rep) S.rec.push({ id: uid(), type: rec.type, amount: rec.amount, cat: rec.cat, note: rec.note, mode: rec.mode, freq: t.rep, a: rec.date.slice(0, 10), k: 1, on: true })
       save(); closeM(); render(); toast(old ? 'Changes saved' : (t.type === 'income' ? 'Income added' : 'Expense added'))
     }
   }
@@ -543,7 +547,7 @@ function importStatement(text) {
   S.tx.push(...add); save(); render(); toast(add.length + ' transactions imported')
 }
 function txCSV(list = S.tx) {
-  const rows = [['Date', 'Time', 'Type', 'Category', 'Amount (INR)', 'Note'], ...[...list].sort((a, b) => a.date.localeCompare(b.date)).map(t => [t.date.slice(0, 10), t.date.slice(11, 16), t.type, t.cat, t.amount, t.note || ''])]
+  const rows = [['Date', 'Time', 'Type', 'Category', 'Amount (INR)', 'Note', 'Paid via'], ...[...list].sort((a, b) => a.date.localeCompare(b.date)).map(t => [t.date.slice(0, 10), t.date.slice(11, 16), t.type, t.cat, t.amount, t.note || '', t.mode || ''])]
   return rows.map(r => r.map(csvCell).join(',')).join('\n')
 }
 function reportLines() {
@@ -616,6 +620,20 @@ const textSheet = k => sheet(`<button class="modal-close" data-act="close">×</b
 /* =========================================================
    Events
    ========================================================= */
+
+/* ---------- recurring entries (salary, SIP, rent...) ---------- */
+const nth = (a, f, k) => { if (f === 'weekly') { const x = pdate(a); x.setDate(x.getDate() + 7 * k); return ymd(x) } return addMonths(a, (f === 'yearly' ? 12 : 1) * k) }
+function runRecurring() {
+  let n = 0
+  S.rec.forEach(r => { if (!r.on) return; let g = 0
+    while (g < 60 && nth(r.a, r.freq, r.k) <= today()) { S.tx.push({ id: uid(), type: r.type, amount: r.amount, cat: r.cat, date: nth(r.a, r.freq, r.k) + 'T09:00', note: r.note || '', mode: r.mode || '' }); r.k++; g++; n++ } })
+  if (n) { save(); toast(n + ' recurring ' + (n > 1 ? 'entries' : 'entry') + ' added') }
+  return n
+}
+function recSheet() {
+  const F = { weekly: 'Every week', monthly: 'Every month', yearly: 'Every year' }
+  sheet(`<button class="modal-close" data-act="close">×</button><span class="eyebrow">AUTOMATIC ENTRIES</span><h2>Recurring</h2>${S.rec.length ? S.rec.map(r => `<div class="set-row"><span class="st">${esc(r.note || r.cat)}<small>${r.type === 'income' ? '+' : '−'}${fmt(r.amount)} · ${F[r.freq]} · ${r.on ? 'next ' + dshort(nth(r.a, r.freq, r.k)) : 'paused'}</small></span><span><button class="mini" data-act="rec-tog" data-id="${r.id}">${r.on ? 'PAUSE' : 'RESUME'}</button> <button class="mini" data-act="rec-del" data-id="${r.id}">DELETE</button></span></div>`).join('') : empty('No recurring entries yet. When you add an expense or income, choose “Repeat”.')}`)
+}
 const byId = (arr, id) => arr.find(x => x.id === id)
 const A = {
   nav: el => go(el.dataset.v),
@@ -627,6 +645,9 @@ const A = {
   },
   'alert-go': el => { closeM(); if (el.dataset.tab) PAY = el.dataset.tab; go(el.dataset.v) },
   'nav-set-notif': () => { closeM(); go('set') },
+  'rec': recSheet,
+  'rec-tog': el => { const r = byId(S.rec, el.dataset.id); if (r) { r.on = !r.on; save(); recSheet() } },
+  'rec-del': el => { if (confirm('Delete this recurring entry? Entries already added stay.')) { S.rec = S.rec.filter(x => x.id !== el.dataset.id); save(); recSheet() } },
   'tx-new': el => txForm(null, el.dataset.type),
   'tx-edit': el => txForm(el.dataset.id),
   'tx-csv': () => saveFile(`nuvora-transactions-${stamp()}.csv`, txCSV(V === 'tx' ? filtered() : S.tx), 'text/csv').catch(() => toast('Could not export')),
@@ -694,7 +715,20 @@ document.addEventListener('change', e => {
   if ((t.id === 'rf' || t.id === 'cf') && t.files[0]) { const r = new FileReader(); r.onload = () => { (t.id === 'rf' ? doRestore : importStatement)(String(r.result)); t.value = '' }; r.readAsText(t.files[0]) }
 })
 
+runRecurring()
 render()
 lockScreen()
+
+/* Android back button: close sheet -> go Home -> minimise app (no extra plugin needed) */
+history.replaceState({ b: 1 }, ''); history.pushState({ s: 1 }, '')
+window.addEventListener('popstate', () => {
+  history.pushState({ s: 1 }, '')
+  const off = () => { if (Capacitor.isNativePlatform()) Native.exitApp().catch(() => {}) }
+  if ($('#lock').innerHTML.trim()) return off()
+  if ($('#modal').innerHTML.trim()) { closeM(); return }
+  if (V !== 'home') { go('home'); return }
+  off()
+})
+document.addEventListener('visibilitychange', () => { if (!document.hidden && runRecurring()) render() })
 if (Capacitor.isNativePlatform()) Native.version().then(v => { if (v && v.code > 0) BUILD = v.code }).catch(() => {})
 setTimeout(() => checkUpdate(false), 3000)

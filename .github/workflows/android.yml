@@ -39,3 +39,7 @@ jobs:
       - run: gh release create "v${{ github.run_number }}" nuvora.apk --title "NUVORA build ${{ github.run_number }}" --notes "$(git log -1 --pretty=%B)"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish to public releases repo
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: gh release create "v${{ github.run_number }}" nuvora.apk --repo tarunElevation/nuvora-releases --title "NUVORA build ${{ github.run_number }}" --notes "$(git log -1 --pretty=%B)"

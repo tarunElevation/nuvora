@@ -5,7 +5,8 @@ import { Capacitor } from '@capacitor/core'
 import { DE, DI, load, persist, fresh, migrate, uid, esc, r2, fmt, ymd, today, nowL, pdate, days, addMonths, dshort, dlong, dtime, dueText, sum, inMonth, inPeriod, weekStart, byCat, parseEntry, csvCell, parseCSV, monthKey } from './store.js'
 import { Native, icon, catIcon, PALETTE, bars, donut, line, saveFile, makePDF, sha256, encrypt, decrypt } from './ui.js'
 
-const VER = '2.0.0', BUILD = Number(import.meta.env.VITE_BUILD || 0), REPO = 'tarunElevation/nuvora'
+const VER = '2.1.0', REPO = 'tarunElevation/nuvora-releases'
+let BUILD = Number(import.meta.env.VITE_BUILD || 0)
 const $ = s => document.querySelector(s)
 let S = load(), V = 'home'
 const T = { p: 'month', f: 'all', c: 'all', q: '' }          // Activity filters
@@ -14,7 +15,7 @@ let chat = []
 
 const save = () => { if (!persist(S)) toast('Could not save data on this device') }
 const cats = t => [...(t === 'income' ? DI : DE), ...(S.cats[t] || [])]
-const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning.' : h < 17 ? 'Good afternoon.' : 'Good evening.' }
+const greet = () => { const h = new Date().getHours(), n = esc(((S.profile && S.profile.name) || '').trim().split(/\s+/)[0].slice(0, 14)), g = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; return g + (n ? ', ' + n : '') + '.' }
 const monthTx = (off = 0) => S.tx.filter(t => inMonth(t, off))
 const mname = off => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth() + off, 1).toLocaleDateString('en-IN', { month: 'short' }) }
 function toast(m) { const t = $('#toast'); t.textContent = m; t.className = 'show'; clearTimeout(toast.h); toast.h = setTimeout(() => t.className = '', 2200) }
@@ -52,7 +53,7 @@ const alertSig = a => a.map(x => x.t).join('|')
 const NAV = [['home', 'Home', 'home'], ['tx', 'Activity', 'activity'], ['bud', 'Budget', 'chart'], ['pay', 'Payments', 'wallet'], ['ai', 'AI Assist', 'spark']]
 function top() {
   const a = alerts(), dot = a.length && alertSig(a) !== S.settings.seen
-  return `<div class="brand" data-act="nav" data-v="home"><div class="brand-mark">N</div><div><div class="brand-name">NUVORA</div><div class="brand-caption">MONEY MANAGEMENT</div></div></div>
+  return `<div class="brand" data-act="nav" data-v="home"><div class="brand-mark im"><img src="/logo-mark.png" alt=""></div><div><div class="brand-name">NUVORA</div><div class="brand-caption">MONEY MANAGEMENT</div></div></div>
   <button class="icon-button" data-act="bell" aria-label="Notifications">${icon('bell')}${dot ? '<i></i>' : ''}</button>`
 }
 function render() {
@@ -468,7 +469,7 @@ function lockScreen() {
   locked = true; let pin = ''
   const el = $('#lock')
   const draw = (msg = '') => {
-    el.innerHTML = `<div class="lock"><div class="brand-mark lg">N</div><h2>NUVORA is locked</h2><p class="${msg ? 'bad' : ''}">${msg || 'Enter your PIN'}</p><div class="dots">${[...Array(Math.max(4, pin.length))].map((_, i) => `<i class="${i < pin.length ? 'on' : ''}"></i>`).join('')}</div>
+    el.innerHTML = `<div class="lock"><div class="brand-mark lg im"><img src="/logo-mark.png" alt=""></div><h2>NUVORA is locked</h2><p class="${msg ? 'bad' : ''}">${msg || 'Enter your PIN'}</p><div class="dots">${[...Array(Math.max(4, pin.length))].map((_, i) => `<i class="${i < pin.length ? 'on' : ''}"></i>`).join('')}</div>
     <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map(k => `<button data-k="${k}" ${k === '' ? 'disabled' : ''}>${k}</button>`).join('')}</div><button class="link" id="lk-ok">Unlock</button></div>`
     el.querySelectorAll('[data-k]').forEach(b => b.onclick = async () => { const k = b.dataset.k; if (k === '⌫') pin = pin.slice(0, -1); else if (pin.length < 6) pin += k; draw(); if (pin.length >= 4) tryPin(false) })
     $('#lk-ok').onclick = () => tryPin(true)
@@ -582,13 +583,14 @@ function ask(q) {
 async function checkUpdate(manual) {
   if (!Capacitor.isNativePlatform()) { if (manual) toast('Updates work in the installed app'); return }
   try {
+    try { const v = await Native.version(); if (v && v.code > 0) BUILD = v.code } catch (e) {}
     const r = await fetch('https://api.github.com/repos/' + REPO + '/releases/latest'); if (!r.ok) throw 0
     const j = await r.json(), n = parseInt(String(j.tag_name).replace(/\D/g, ''), 10), a = (j.assets || []).find(x => x.name === 'nuvora.apk')
     if (n > BUILD && a) updSheet(n, j.body || 'Improvements and fixes.', a.browser_download_url); else if (manual) toast('You are on the latest version')
   } catch (e) { if (manual) toast('Could not check for updates right now') }
 }
 function updSheet(n, notes, url) {
-  sheet(`<button class="modal-close" data-act="close">×</button><span class="eyebrow">UPDATE CENTER</span><h2>Update available</h2><div class="kv"><span>Installed</span><span>Build ${BUILD}</span></div><div class="kv"><span>Latest</span><span>Build ${n}</span></div><h4>What's new</h4><div class="tip">${esc(notes)}</div><p class="fine">Android will ask you to confirm the installation.</p><button class="submit-button" id="uu">DOWNLOAD & INSTALL</button>`)
+  sheet(`<button class="modal-close" data-act="close">×</button><span class="eyebrow">UPDATE CENTER</span><h2>New version detected</h2><div class="kv"><span>Installed</span><span>Build ${BUILD}</span></div><div class="kv"><span>Latest</span><span>Build ${n}</span></div><h4>What's new</h4><div class="tip">${esc(notes)}</div><p class="fine">Android will ask you to confirm the installation.</p><button class="submit-button" id="uu">INSTALL NOW</button><button class="text-button center" data-act="close">LATER</button>`)
   $('#uu').onclick = () => startUpd(url)
 }
 async function startUpd(url) {
@@ -694,4 +696,5 @@ document.addEventListener('change', e => {
 
 render()
 lockScreen()
+if (Capacitor.isNativePlatform()) Native.version().then(v => { if (v && v.code > 0) BUILD = v.code }).catch(() => {})
 setTimeout(() => checkUpdate(false), 3000)

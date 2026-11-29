@@ -28,6 +28,13 @@ public class UpdaterPlugin extends Plugin {
     getContext().startActivity(i);
     c.resolve();
   }
+  @PluginMethod public void version(PluginCall c) {
+    try {
+      android.content.pm.PackageInfo p = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0);
+      long code = Build.VERSION.SDK_INT >= 28 ? p.getLongVersionCode() : p.versionCode;
+      JSObject r = new JSObject(); r.put("code", code); c.resolve(r);
+    } catch (Exception e) { c.reject("error"); }
+  }
   @PluginMethod public void cancel(PluginCall c) { cancelled = true; c.resolve(); }
   @PluginMethod public void download(PluginCall c) {
     final String url = c.getString("url");
